@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NEETPulse — Mobile NEET Study Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body { font-family: 'Inter', system-ui, sans-serif; overscroll-behavior-y: contain; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Sticky Top Header -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="stethoscope" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base font-bold tracking-tight truncate leading-tight">NEETPulse</h1>
+          <p id="header-subtitle" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">Study Planner</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-countdown" type="button" class="px-2.5 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 text-xs font-semibold flex items-center gap-1.5 border border-indigo-200/70 dark:border-indigo-800/70 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition">
+          <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i>
+          <span id="countdown-text">--d left</span>
+        </button>
+        <button id="btn-theme" type="button" aria-label="Toggle theme" class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <i id="theme-icon" data-lucide="moon" class="w-5 h-5"></i>
+        </button>
+        <button id="btn-settings" type="button" aria-label="Settings" class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 w-full max-w-3xl mx-auto px-4 pt-4 pb-24">
+
+    <!-- TAB 1: TODAY -->
+    <section id="view-today" class="space-y-4">
+      <!-- Date Switcher & Daily Progress -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <button id="btn-prev-day" type="button" aria-label="Previous day" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+          </button>
+          <div class="text-center">
+            <button id="btn-jump-today" type="button" class="text-sm font-bold text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition">Today</button>
+            <p id="selected-date-label" class="text-xs text-slate-500 dark:text-slate-400">--</p>
+          </div>
+          <button id="btn-next-day" type="button" aria-label="Next day" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2.5 text-center">
+            <div id="today-stat-tasks" class="text-base font-bold text-slate-900 dark:text-white">0/0</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">Tasks Done</div>
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2.5 text-center">
+            <div id="today-stat-focus" class="text-base font-bold text-indigo-600 dark:text-indigo-400">0m</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">Focus Logged</div>
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2.5 text-center">
+            <div id="today-stat-syllabus" class="text-base font-bold text-emerald-600 dark:text-emerald-400">0%</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">Syllabus</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-medium mb-1">
+            <span class="text-slate-600 dark:text-slate-300">Daily Study Goal</span>
+            <span id="daily-goal-label" class="text-slate-500 dark:text-slate-400">0 / 6h</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div id="daily-goal-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Add Presets -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0">Quick add:</span>
+        <button type="button" data-preset-title="NCERT Biology Line-by-Line" data-preset-subj="Biology" data-preset-type="NCERT Read" data-preset-mins="60" class="preset-btn shrink-0 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 text-xs font-medium hover:bg-emerald-100 transition">+ Bio NCERT (60m)</button>
+        <button type="button" data-preset-title="Solve 45 Physics PYQs" data-preset-subj="Physics" data-preset-type="PYQs / MCQs" data-preset-mins="60" class="preset-btn shrink-0 px-3 py-1.5 rounded-full bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/70 text-xs font-medium hover:bg-sky-100 transition">+ 45 Phy PYQs (60m)</button>
+        <button type="button" data-preset-title="Revise Chemistry Notes" data-preset-subj="Chemistry" data-preset-type="Revision" data-preset-mins="45" class="preset-btn shrink-0 px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70 text-xs font-medium hover:bg-amber-100 transition">+ Chem Revision (45m)</button>
+      </div>
+
+      <!-- Filter Chips & Add Button -->
+      <div class="flex items-center justify-between gap-2">
+        <div id="today-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button type="button" data-filter="All" class="today-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 transition">All</button>
+          <button type="button" data-filter="Biology" class="today-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 transition">Biology</button>
+          <button type="button" data-filter="Chemistry" class="today-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 transition">Chemistry</button>
+          <button type="button" data-filter="Physics" class="today-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 transition">Physics</button>
+        </div>
+        <button id="btn-open-add-task" type="button" class="shrink-0 h-10 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Add Task</span>
+        </button>
+      </div>
+
+      <!-- Task List -->
+      <div id="today-task-list" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB 2: SYLLABUS -->
+    <section id="view-syllabus" class="hidden space-y-4">
+      <!-- Subject Progress Summary -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <button type="button" data-subj-card="Biology" class="subj-card-btn text-left bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm hover:border-emerald-400 transition">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">Biology</span>
+            <span id="syl-pct-bio" class="text-xs font-bold">0%</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mb-1.5">
+            <div id="syl-bar-bio" class="h-full bg-emerald-500 rounded-full transition-all" style="width: 0%"></div>
+          </div>
+          <p id="syl-cnt-bio" class="text-[11px] text-slate-500 dark:text-slate-400">0/32 mastered</p>
+        </button>
+
+        <button type="button" data-subj-card="Chemistry" class="subj-card-btn text-left bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm hover:border-amber-400 transition">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold text-amber-600 dark:text-amber-400">Chemistry</span>
+            <span id="syl-pct-chem" class="text-xs font-bold">0%</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mb-1.5">
+            <div id="syl-bar-chem" class="h-full bg-amber-500 rounded-full transition-all" style="width: 0%"></div>
+          </div>
+          <p id="syl-cnt-chem" class="text-[11px] text-slate-500 dark:text-slate-400">0/21 mastered</p>
+        </button>
+
+        <button type="button" data-subj-card="Physics" class="subj-card-btn text-left bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm hover:border-sky-400 transition">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold text-sky-600 dark:text-sky-400">Physics</span>
+            <span id="syl-pct-phy" class="text-xs font-bold">0%</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mb-1.5">
+            <div id="syl-bar-phy" class="h-full bg-sky-500 rounded-full transition-all" style="width: 0%"></div>
+          </div>
+          <p id="syl-cnt-phy" class="text-[11px] text-slate-500 dark:text-slate-400">0/29 mastered</p>
+        </button>
+      </div>
+
+      <!-- Search & Filters -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800 space-y-2.5">
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="syl-search" type="text" placeholder="Search 82 NEET chapters & units..." class="w-full h-10 pl-10 pr-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <select id="syl-filter-subj" class="h-10 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold outline-none">
+            <option value="All">All Subjects</option>
+            <option value="Biology">Biology (32)</option>
+            <option value="Chemistry">Chemistry (21)</option>
+            <option value="Physics">Physics (29)</option>
+          </select>
+          <select id="syl-filter-class" class="h-10 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold outline-none">
+            <option value="All">All Classes</option>
+            <option value="Class 11">Class 11</option>
+            <option value="Class 12">Class 12</option>
+            <option value="NMC Extra">NMC Extra</option>
+          </select>
+          <select id="syl-filter-status" class="h-10 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold outline-none">
+            <option value="All">All Status</option>
+            <option value="Not Started">Not Started</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Mastered">Mastered</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="syllabus-count-banner" class="text-xs font-medium text-slate-500 dark:text-slate-400 px-1">Showing 82 chapters</div>
+      <div id="syllabus-list" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB 3: FOCUS TIMER -->
+    <section id="view-focus" class="hidden space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col items-center space-y-5">
+        <!-- Mode Presets -->
+        <div class="flex flex-wrap justify-center gap-2 w-full">
+          <button type="button" data-mins="25" class="timer-preset-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition">25m Pomodoro</button>
+          <button type="button" data-mins="50" class="timer-preset-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition">50m Deep Work</button>
+          <button type="button" data-mins="180" class="timer-preset-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition">180m Full Mock</button>
+        </div>
+
+        <!-- Circular Progress Timer -->
+        <div class="relative w-56 h-56 flex items-center justify-center">
+          <svg class="w-full h-full -rotate-90" viewBox="0 0 200 200">
+            <circle cx="100" cy="100" r="88" fill="none" stroke="currentColor" stroke-width="10" class="text-slate-100 dark:text-slate-800"></circle>
+            <circle id="timer-ring" cx="100" cy="100" r="88" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-dasharray="552.92" stroke-dashoffset="0" class="text-indigo-600 dark:text-indigo-400 transition-all duration-500"></circle>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+            <span id="timer-display" class="text-4xl font-extrabold tracking-tight tabular-nums">25:00</span>
+            <span id="timer-subject-badge" class="mt-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">Biology</span>
+          </div>
+        </div>
+
+        <!-- Subject & Custom Minutes -->
+        <div class="grid grid-cols-2 gap-2.5 w-full max-w-sm">
+          <div>
+            <label for="focus-subject" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Subject</label>
+            <select id="focus-subject" class="w-full h-11 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold outline-none">
+              <option value="Biology">Biology</option>
+              <option value="Chemistry">Chemistry</option>
+              <option value="Physics">Physics</option>
+            </select>
+          </div>
+          <div>
+            <label for="focus-custom-mins" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Custom (min)</label>
+            <div class="flex gap-1.5">
+              <input id="focus-custom-mins" type="number" min="1" max="300" value="25" class="w-full h-11 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold outline-none" />
+              <button id="btn-set-custom-mins" type="button" class="h-11 px-3 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-bold hover:bg-slate-300 dark:hover:bg-slate-600 transition">Set</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="flex items-center gap-3 w-full max-w-sm">
+          <button id="btn-timer-toggle" type="button" class="flex-1 h-12 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+            <i id="timer-toggle-icon" data-lucide="play" class="w-5 h-5"></i>
+            <span id="timer-toggle-text">Start Focus</span>
+          </button>
+          <button id="btn-timer-reset" type="button" aria-label="Reset timer" class="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition">
+            <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+          </button>
+          <button id="btn-timer-mute" type="button" aria-label="Toggle sound" class="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition">
+            <i id="timer-mute-icon" data-lucide="volume-2" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Today's Focus Log -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold">Today's Focus Breakdown</h2>
+          <button id="btn-log-manual-focus" type="button" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">+ Log Minutes</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40">
+            <div id="focus-bio-mins" class="text-base font-bold text-emerald-700 dark:text-emerald-300">0m</div>
+            <div class="text-[11px] text-emerald-600/80 dark:text-emerald-400/80">Biology</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40">
+            <div id="focus-chem-mins" class="text-base font-bold text-amber-700 dark:text-amber-300">0m</div>
+            <div class="text-[11px] text-amber-600/80 dark:text-amber-400/80">Chemistry</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/40">
+            <div id="focus-phy-mins" class="text-base font-bold text-sky-700 dark:text-sky-300">0m</div>
+            <div class="text-[11px] text-sky-600/80 dark:text-sky-400/80">Physics</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MOCK TESTS -->
+    <section id="view-mocks" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold">Mock Test Tracker</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">720-mark NEET UG pattern (+4 / -1)</p>
+        </div>
+        <button id="btn-open-add-mock" type="button" class="h-10 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Log Mock</span>
+        </button>
+      </div>
+
+      <!-- Mock KPIs -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div class="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800">
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">Latest Score</div>
+          <div id="mock-kpi-latest" class="text-lg font-extrabold mt-0.5">--</div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800">
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">Best Score</div>
+          <div id="mock-kpi-best" class="text-lg font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">--</div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800">
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">Average</div>
+          <div id="mock-kpi-avg" class="text-lg font-extrabold text-indigo-600 dark:text-indigo-400 mt-0.5">--</div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800">
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">Tests Taken</div>
+          <div id="mock-kpi-count" class="text-lg font-extrabold mt-0.5">0</div>
+        </div>
+      </div>
+
+      <!-- Score Trend Chart -->
+      <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+        <h3 class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-2">Score Trend (/720)</h3>
+        <div class="relative h-56">
+          <canvas id="mock-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- Mock History List -->
+      <div id="mock-list" class="space-y-2.5"></div>
+    </section>
+
+  </main>
+
+  <!-- Sticky Mobile Bottom Navigation -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 safe-bottom">
+    <div class="max-w-3xl mx-auto grid grid-cols-4 h-16">
+      <button type="button" data-tab="today" class="nav-tab-btn flex flex-col items-center justify-center gap-1 text-indigo-600 dark:text-indigo-400 font-semibold transition">
+        <i data-lucide="check-square" class="w-5 h-5"></i>
+        <span class="text-[11px]">Today</span>
+      </button>
+      <button type="button" data-tab="syllabus" class="nav-tab-btn flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 font-medium transition">
+        <i data-lucide="book-open" class="w-5 h-5"></i>
+        <span class="text-[11px]">Syllabus</span>
+      </button>
+      <button type="button" data-tab="focus" class="nav-tab-btn flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 font-medium transition">
+        <i data-lucide="timer" class="w-5 h-5"></i>
+        <span class="text-[11px]">Focus</span>
+      </button>
+      <button type="button" data-tab="mocks" class="nav-tab-btn flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 font-medium transition">
+        <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+        <span class="text-[11px]">Mocks</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL: ADD TASK -->
+  <div id="modal-add-task" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-5 space-y-4 border-t sm:border border-slate-200 dark:border-slate-800 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Add Study Task</h3>
+        <button type="button" class="modal-close w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="form-add-task" class="space-y-3">
+        <div>
+          <label for="task-title" class="block text-xs font-semibold mb-1">Task / Chapter</label>
+          <input id="task-title" type="text" required placeholder="e.g., Molecular Basis of Inheritance NCERT" class="w-full h-11 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="task-subject" class="block text-xs font-semibold mb-1">Subject</label>
+            <select id="task-subject" class="w-full h-11 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-medium outline-none">
+              <option value="Biology">Biology</option>
+              <option value="Chemistry">Chemistry</option>
+              <option value="Physics">Physics</option>
+            </select>
+          </div>
+          <div>
+            <label for="task-type" class="block text-xs font-semibold mb-1">Activity Type</label>
+            <select id="task-type" class="w-full h-11 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-medium outline-none">
+              <option value="NCERT Read">NCERT Read</option>
+              <option value="PYQs / MCQs">PYQs / MCQs</option>
+              <option value="Revision">Revision</option>
+              <option value="Lecture">Lecture</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="task-mins" class="block text-xs font-semibold mb-1">Estimated Time (minutes)</label>
+          <input id="task-mins" type="number" min="5" max="360" value="45" required class="w-full h-11 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <button type="submit" class="w-full h-12 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition">Save Task</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD MOCK TEST -->
+  <div id="modal-add-mock" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-5 space-y-4 border-t sm:border border-slate-200 dark:border-slate-800 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Log Mock Test Score</h3>
+        <button type="button" class="modal-close w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="form-add-mock" class="space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="mock-name" class="block text-xs font-semibold mb-1">Test Name</label>
+            <input id="mock-name" type="text" required placeholder="e.g., Full Mock #4" class="w-full h-11 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="mock-date" class="block text-xs font-semibold mb-1">Date</label>
+            <input id="mock-date" type="date" required class="w-full h-11 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label for="mock-bio" class="block text-xs font-semibold mb-1 text-emerald-600 dark:text-emerald-400">Bio (/360)</label>
+            <input id="mock-bio" type="number" min="-90" max="360" required placeholder="300" class="w-full h-11 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="mock-chem" class="block text-xs font-semibold mb-1 text-amber-600 dark:text-amber-400">Chem (/180)</label>
+            <input id="mock-chem" type="number" min="-45" max="180" required placeholder="140" class="w-full h-11 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div>
+            <label for="mock-phy" class="block text-xs font-semibold mb-1 text-sky-600 dark:text-sky-400">Phy (/180)</label>
+            <input id="mock-phy" type="number" min="-45" max="180" required placeholder="130" class="w-full h-11 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+        </div>
+        <button type="submit" class="w-full h-12 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition">Save Mock Score</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SETTINGS -->
+  <div id="modal-settings" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-5 space-y-4 border-t sm:border border-slate-200 dark:border-slate-800 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Planner Settings</h3>
+        <button type="button" class="modal-close w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label for="setting-exam-date" class="block text-xs font-semibold mb-1">Target NEET Exam Date</label>
+          <input id="setting-exam-date" type="date" class="w-full h-11 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none" />
+        </div>
+        <div>
+          <label for="setting-daily-hours" class="block text-xs font-semibold mb-1">Daily Study Goal (hours)</label>
+          <input id="setting-daily-hours" type="number" min="1" max="16" step="0.5" class="w-full h-11 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none" />
+        </div>
+        <button id="btn-save-settings" type="button" class="w-full h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition">Save Settings</button>
+
+        <div class="pt-2 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 gap-2">
+          <button id="btn-export-data" type="button" class="h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition">Export Backup</button>
+          <label class="h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition flex items-center justify-center cursor-pointer">
+            <span>Import Backup</span>
+            <input id="input-import-data" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+
+        <button id="btn-reset-data" type="button" class="w-full h-10 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-xs font-semibold hover:bg-rose-100 transition">Reset All Progress</button>
+        <div id="reset-confirm-box" class="hidden p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 space-y-2">
+          <p class="text-xs font-medium text-rose-700 dark:text-rose-300">Erase all tasks, syllabus ticks, and mock scores?</p>
+          <div class="flex gap-2">
+            <button id="btn-confirm-reset" type="button" class="flex-1 h-9 rounded-lg bg-rose-600 text-white text-xs font-bold">Yes, Reset</button>
+            <button id="btn-cancel-reset" type="button" class="flex-1 h-9 rounded-lg bg-white dark:bg-slate-800 text-xs font-semibold">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-200 bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg"></div>
+
+  <script>
+    // Grounded NEET UG Syllabus (79 NCERT Chapters + 3 NMC Extra Units = 82 items)
+    const NEET_SYLLABUS = [
+      // Biology Class 11 (19)
+      { id: 'bio-11-1', subject: 'Biology', cls: 'Class 11', name: 'The Living World' },
+      { id: 'bio-11-2', subject: 'Biology', cls: 'Class 11', name: 'Biological Classification' },
+      { id: 'bio-11-3', subject: 'Biology', cls: 'Class 11', name: 'Plant Kingdom' },
+      { id: 'bio-11-4', subject: 'Biology', cls: 'Class 11', name: 'Animal Kingdom' },
+      { id: 'bio-11-5', subject: 'Biology', cls: 'Class 11', name: 'Morphology of Flowering Plants' },
+      { id: 'bio-11-6', subject: 'Biology', cls: 'Class 11', name: 'Anatomy of Flowering Plants' },
+      { id: 'bio-11-7', subject: 'Biology', cls: 'Class 11', name: 'Structural Organisation in Animals' },
+      { id: 'bio-11-8', subject: 'Biology', cls: 'Class 11', name: 'Cell: The Unit of Life' },
+      { id: 'bio-11-9', subject: 'Biology', cls: 'Class 11', name: 'Biomolecules' },
+      { id: 'bio-11-10', subject: 'Biology', cls: 'Class 11', name: 'Cell Cycle and Cell Division' },
+      { id: 'bio-11-11', subject: 'Biology', cls: 'Class 11', name: 'Photosynthesis in Higher Plants' },
+      { id: 'bio-11-12', subject: 'Biology', cls: 'Class 11', name: 'Respiration in Plants' },
+      { id: 'bio-11-13', subject: 'Biology', cls: 'Class 11', name: 'Plant Growth and Development' },
+      { id: 'bio-11-14', subject: 'Biology', cls: 'Class 11', name: 'Breathing and Exchange of Gases' },
+      { id: 'bio-11-15', subject: 'Biology', cls: 'Class 11', name: 'Body Fluids and Circulation' },
+      { id: 'bio-11-16', subject: 'Biology', cls: 'Class 11', name: 'Excretory Products and their Elimination' },
+      { id: 'bio-11-17', subject: 'Biology', cls: 'Class 11', name: 'Locomotion and Movement' },
+      { id: 'bio-11-18', subject: 'Biology', cls: 'Class 11', name: 'Neural Control and Coordination' },
+      { id: 'bio-11-19', subject: 'Biology', cls: 'Class 11', name: 'Chemical Coordination and Integration' },
+      // Biology Class 12 (13)
+      { id: 'bio-12-1', subject: 'Biology', cls: 'Class 12', name: 'Sexual Reproduction in Flowering Plants' },
+      { id: 'bio-12-2', subject: 'Biology', cls: 'Class 12', name: 'Human Reproduction' },
+      { id: 'bio-12-3', subject: 'Biology', cls: 'Class 12', name: 'Reproductive Health' },
+      { id: 'bio-12-4', subject: 'Biology', cls: 'Class 12', name: 'Principles of Inheritance and Variation' },
+      { id: 'bio-12-5', subject: 'Biology', cls: 'Class 12', name: 'Molecular Basis of Inheritance' },
+      { id: 'bio-12-6', subject: 'Biology', cls: 'Class 12', name: 'Evolution' },
+      { id: 'bio-12-7', subject: 'Biology', cls: 'Class 12', name: 'Human Health and Disease' },
+      { id: 'bio-12-8', subject: 'Biology', cls: 'Class 12', name: 'Microbes in Human Welfare' },
+      { id: 'bio-12-9', subject: 'Biology', cls: 'Class 12', name: 'Biotechnology: Principles and Processes' },
+      { id: 'bio-12-10', subject: 'Biology', cls: 'Class 12', name: 'Biotechnology and its Applications' },
+      { id: 'bio-12-11', subject: 'Biology', cls: 'Class 12', name: 'Organisms and Populations' },
+      { id: 'bio-12-12', subject: 'Biology', cls: 'Class 12', name: 'Ecosystem' },
+      { id: 'bio-12-13', subject: 'Biology', cls: 'Class 12', name: 'Biodiversity and Conservation' },
+
+      // Chemistry Class 11 (9)
+      { id: 'chem-11-1', subject: 'Chemistry', cls: 'Class 11', name: 'Some Basic Concepts of Chemistry' },
+      { id: 'chem-11-2', subject: 'Chemistry', cls: 'Class 11', name: 'Structure of Atom' },
+      { id: 'chem-11-3', subject: 'Chemistry', cls: 'Class 11', name: 'Classification of Elements and Periodicity in Properties' },
+      { id: 'chem-11-4', subject: 'Chemistry', cls: 'Class 11', name: 'Chemical Bonding and Molecular Structure' },
+      { id: 'chem-11-5', subject: 'Chemistry', cls: 'Class 11', name: 'Thermodynamics' },
+      { id: 'chem-11-6', subject: 'Chemistry', cls: 'Class 11', name: 'Equilibrium' },
+      { id: 'chem-11-7', subject: 'Chemistry', cls: 'Class 11', name: 'Redox Reactions' },
+      { id: 'chem-11-8', subject: 'Chemistry', cls: 'Class 11', name: 'Organic Chemistry: Some Basic Principles and Techniques' },
+      { id: 'chem-11-9', subject: 'Chemistry', cls: 'Class 11', name: 'Hydrocarbons' },
+      // Chemistry Class 12 (10)
+      { id: 'chem-12-1', subject: 'Chemistry', cls: 'Class 12', name: 'Solutions' },
+      { id: 'chem-12-2', subject: 'Chemistry', cls: 'Class 12', name: 'Electrochemistry' },
+      { id: 'chem-12-3', subject: 'Chemistry', cls: 'Class 12', name: 'Chemical Kinetics' },
+      { id: 'chem-12-4', subject: 'Chemistry', cls: 'Class 12', name: 'The d- and f-Block Elements' },
+      { id: 'chem-12-5', subject: 'Chemistry', cls: 'Class 12', name: 'Coordination Compounds' },
+      { id: 'chem-12-6', subject: 'Chemistry', cls: 'Class 12', name: 'Haloalkanes and Haloarenes' },
+      { id: 'chem-12-7', subject: 'Chemistry', cls: 'Class 12', name: 'Alcohols, Phenols and Ethers' },
+      { id: 'chem-12-8', subject: 'Chemistry', cls: 'Class 12', name: 'Aldehydes, Ketones and Carboxylic Acids' },
+      { id: 'chem-12-9', subject: 'Chemistry', cls: 'Class 12', name: 'Amines' },
+      { id: 'chem-12-10', subject: 'Chemistry', cls: 'Class 12', name: 'Biomolecules' },
+      // Chemistry NMC Extra (2)
+      { id: 'chem-nmc-1', subject: 'Chemistry', cls: 'NMC Extra', name: 'p-Block Elements (Groups 13 to 18)' },
+      { id: 'chem-nmc-2', subject: 'Chemistry', cls: 'NMC Extra', name: 'Principles Related to Practical Chemistry' },
+
+      // Physics Class 11 (14)
+      { id: 'phy-11-1', subject: 'Physics', cls: 'Class 11', name: 'Units and Measurement' },
+      { id: 'phy-11-2', subject: 'Physics', cls: 'Class 11', name: 'Motion in a Straight Line' },
+      { id: 'phy-11-3', subject: 'Physics', cls: 'Class 11', name: 'Motion in a Plane' },
+      { id: 'phy-11-4', subject: 'Physics', cls: 'Class 11', name: 'Laws of Motion' },
+      { id: 'phy-11-5', subject: 'Physics', cls: 'Class 11', name: 'Work, Energy and Power' },
+      { id: 'phy-11-6', subject: 'Physics', cls: 'Class 11', name: 'System of Particles and Rotational Motion' },
+      { id: 'phy-11-7', subject: 'Physics', cls: 'Class 11', name: 'Gravitation' },
+      { id: 'phy-11-8', subject: 'Physics', cls: 'Class 11', name: 'Mechanical Properties of Solids' },
+      { id: 'phy-11-9', subject: 'Physics', cls: 'Class 11', name: 'Mechanical Properties of Fluids' },
+      { id: 'phy-11-10', subject: 'Physics', cls: 'Class 11', name: 'Thermal Properties of Matter' },
+      { id: 'phy-11-11', subject: 'Physics', cls: 'Class 11', name: 'Thermodynamics' },
+      { id: 'phy-11-12', subject: 'Physics', cls: 'Class 11', name: 'Kinetic Theory' },
+      { id: 'phy-11-13', subject: 'Physics', cls: 'Class 11', name: 'Oscillations' },
+      { id: 'phy-11-14', subject: 'Physics', cls: 'Class 11', name: 'Waves' },
+      // Physics Class 12 (14)
+      { id: 'phy-12-1', subject: 'Physics', cls: 'Class 12', name: 'Electric Charges and Fields' },
+      { id: 'phy-12-2', subject: 'Physics', cls: 'Class 12', name: 'Electrostatic Potential and Capacitance' },
+      { id: 'phy-12-3', subject: 'Physics', cls: 'Class 12', name: 'Current Electricity' },
+      { id: 'phy-12-4', subject: 'Physics', cls: 'Class 12', name: 'Moving Charges and Magnetism' },
+      { id: 'phy-12-5', subject: 'Physics', cls: 'Class 12', name: 'Magnetism and Matter' },
+      { id: 'phy-12-6', subject: 'Physics', cls: 'Class 12', name: 'Electromagnetic Induction' },
+      { id: 'phy-12-7', subject: 'Physics', cls: 'Class 12', name: 'Alternating Current' },
+      { id: 'phy-12-8', subject: 'Physics', cls: 'Class 12', name: 'Electromagnetic Waves' },
+      { id: 'phy-12-9', subject: 'Physics', cls: 'Class 12', name: 'Ray Optics and Optical Instruments' },
+      { id: 'phy-12-10', subject: 'Physics', cls: 'Class 12', name: 'Wave Optics' },
+      { id: 'phy-12-11', subject: 'Physics', cls: 'Class 12', name: 'Dual Nature of Radiation and Matter' },
+      { id: 'phy-12-12', subject: 'Physics', cls: 'Class 12', name: 'Atoms' },
+      { id: 'phy-12-13', subject: 'Physics', cls: 'Class 12', name: 'Nuclei' },
+      { id: 'phy-12-14', subject: 'Physics', cls: 'Class 12', name: 'Semiconductor Electronics' },
+      // Physics NMC Extra (1)
+      { id: 'phy-nmc-1', subject: 'Physics', cls: 'NMC Extra', name: 'Experimental Skills (18 Lab Experiments)' }
+    ];
+
+    const STORAGE_KEY = 'neet_planner_v1';
+
+    function getTodayISO() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function addDaysISO(iso, delta) {
+      const [y, m, d] = iso.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + delta);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatDisplayDate(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    const DEFAULT_STATE = {
+      theme: 'light',
+      targetDate: '2027-05-02',
+      dailyGoalHours: 6,
+      tasks: [],
+      syllabus: {}, // id -> { ncert: bool, pyq: bool, rev: bool }
+      focusLogs: {}, // 'YYYY-MM-DD' -> { Biology: 0, Chemistry: 0, Physics: 0 }
+      mocks: [] // { id, name, date, bio, chem, phy, total }
+    };
+
+    let state = loadState();
+    let activeTab = 'today';
+    let selectedDate = getTodayISO();
+    let todayFilter = 'All';
+    let mockChartInstance = null;
+
+    // Timer state
+    let timerTotalSecs = 25 * 60;
+    let timerRemainingSecs = 25 * 60;
+    let timerInterval = null;
+    let timerRunning = false;
+    let timerMuted = false;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed
+        };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        // Ignore storage quota errors in restricted frames
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', '-translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-2');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    function getSubjectBadgeClass(subj) {
+      if (subj === 'Biology') return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300';
+      if (subj === 'Chemistry') return 'bg-amber-100 text-amber-700 dark:bg-amber-950/80 dark:text-amber-300';
+      return 'bg-sky-100 text-sky-700 dark:bg-sky-950/80 dark:text-sky-300';
+    }
+
+    function getChapterStatus(id) {
+      const rec = state.syllabus[id] || { ncert: false, pyq: false, rev: false };
+      const count = (rec.ncert ? 1 : 0) + (rec.pyq ? 1 : 0) + (rec.rev ? 1 : 0);
+      if (count === 0) return 'Not Started';
+      if (count === 3) return 'Mastered';
+      return 'In Progress';
+    }
+
+    function applyTheme() {
+      const html = document.documentElement;
+      const icon = document.getElementById('theme-icon');
+      if (state.theme === 'dark') {
+        html.classList.add('dark');
+        icon.setAttribute('data-lucide', 'sun');
+      } else {
+        html.classList.remove('dark');
+        icon.setAttribute('data-lucide', 'moon');
+      }
+      lucide.createIcons();
+      if (activeTab === 'mocks') renderMockChart();
+    }
+
+    function updateCountdown() {
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      const [y, m, d] = (state.targetDate || '2027-05-02').split('-').map(Number);
+      const target = new Date(y, m - 1, d);
+      const diffDays = Math.ceil((target - now) / (1000 * 60 * 60 * 24));
+      const el = document.getElementById('countdown-text');
+      if (diffDays > 0) el.textContent = `${diffDays}d to NEET`;
+      else if (diffDays === 0) el.textContent = 'Exam Day!';
+      else el.textContent = 'Target passed';
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      ['today', 'syllabus', 'focus', 'mocks'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        const isMe = btn.dataset.tab === tab;
+        btn.classList.toggle('text-indigo-600', isMe);
+        btn.classList.toggle('dark:text-indigo-400', isMe);
+        btn.classList.toggle('font-semibold', isMe);
+        btn.classList.toggle('text-slate-500', !isMe);
+        btn.classList.toggle('dark:text-slate-400', !isMe);
+        btn.classList.toggle('font-medium', !isMe);
+      });
+      if (tab === 'today') renderToday();
+      if (tab === 'syllabus') renderSyllabus();
+      if (tab === 'focus') renderFocusLogs();
+      if (tab === 'mocks') renderMocks();
+      lucide.createIcons();
+    }
+
+    // ---------- TODAY VIEW ----------
+    function renderToday() {
+      const todayIso = getTodayISO();
+      const jumpBtn = document.getElementById('btn-jump-today');
+      jumpBtn.textContent = selectedDate === todayIso ? 'Today' : (selectedDate === addDaysISO(todayIso, 1) ? 'Tomorrow' : (selectedDate === addDaysISO(todayIso, -1) ? 'Yesterday' : 'Jump to Today'));
+      document.getElementById('selected-date-label').textContent = formatDisplayDate(selectedDate);
+
+      const dayTasks = state.tasks.filter(t => t.date === selectedDate);
+      const doneTasks = dayTasks.filter(t => t.done);
+      document.getElementById('today-stat-tasks').textContent = `${doneTasks.length}/${dayTasks.length}`;
+
+      const focusRec = state.focusLogs[selectedDate] || { Biology: 0, Chemistry: 0, Physics: 0 };
+      const focusMins = (focusRec.Biology || 0) + (focusRec.Chemistry || 0) + (focusRec.Physics || 0);
+      const completedTaskMins = doneTasks.reduce((acc, t) => acc + (Number(t.mins) || 0), 0);
+      const totalStudiedMins = Math.max(focusMins, completedTaskMins);
+
+      document.getElementById('today-stat-focus').textContent = `${focusMins}m`;
+
+      const masteredCount = NEET_SYLLABUS.filter(ch => getChapterStatus(ch.id) === 'Mastered').length;
+      const sylPct = Math.round((masteredCount / NEET_SYLLABUS.length) * 100);
+      document.getElementById('today-stat-syllabus').textContent = `${sylPct}%`;
+
+      const goalMins = (Number(state.dailyGoalHours) || 6) * 60;
+      const goalPct = Math.min(100, Math.round((totalStudiedMins / goalMins) * 100));
+      const studiedHrs = (totalStudiedMins / 60).toFixed(1).replace(/\.0$/, '');
+      document.getElementById('daily-goal-label').textContent = `${studiedHrs}h / ${state.dailyGoalHours}h`;
+      document.getElementById('daily-goal-bar').style.width = `${goalPct}%`;
+
+      document.querySelectorAll('.today-filter-btn').forEach(btn => {
+        const active = btn.dataset.filter === todayFilter;
+        btn.className = active
+          ? 'today-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 transition'
+          : 'today-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 transition';
+      });
+
+      const filtered = todayFilter === 'All' ? dayTasks : dayTasks.filter(t => t.subject === todayFilter);
+      const listEl = document.getElementById('today-task-list');
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-8 border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-2">
+            <div class="w-11 h-11 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto">
+              <i data-lucide="sparkles" class="w-5 h-5"></i>
+            </div>
+            <p class="text-sm font-semibold">No tasks planned for this view</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Tap <strong>+ Add Task</strong>, use a quick-add pill above, or pull chapters from the Syllabus tab.</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(t => `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 flex items-center gap-3 shadow-xs ${t.done ? 'opacity-65' : ''}">
+          <button type="button" data-action="toggle-task" data-id="${escapeHtml(t.id)}" aria-label="Toggle task" class="w-7 h-7 rounded-lg border-2 flex items-center justify-center shrink-0 transition ${t.done ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-slate-300 dark:border-slate-600'}">
+            ${t.done ? '<i data-lucide="check" class="w-4 h-4"></i>' : ''}
+          </button>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap mb-1">
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${getSubjectBadgeClass(t.subject)}">${escapeHtml(t.subject)}</span>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(t.type)}</span>
+              <span class="text-[11px] text-slate-400 font-medium">${Number(t.mins) || 0}m</span>
+            </div>
+            <p class="text-sm font-semibold truncate ${t.done ? 'line-through text-slate-400' : ''}">${escapeHtml(t.title)}</p>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-action="focus-task" data-subj="${escapeHtml(t.subject)}" title="Start Focus Timer" class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center hover:bg-indigo-100 transition">
+              <i data-lucide="play" class="w-4 h-4"></i>
+            </button>
+            <button type="button" data-action="delete-task" data-id="${escapeHtml(t.id)}" title="Delete Task" class="w-9 h-9 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center justify-center transition">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function addTask(title, subject, type, mins) {
+      state.tasks.unshift({
+        id: 't-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        date: selectedDate,
+        title: title.trim(),
+        subject,
+        type,
+        mins: Math.max(5, Number(mins) || 30),
+        done: false
+      });
+      saveState();
+      renderToday();
+    }
+
+    // ---------- SYLLABUS VIEW ----------
+    function renderSyllabus() {
+      const subjects = [
+        { key: 'Biology', pctId: 'syl-pct-bio', barId: 'syl-bar-bio', cntId: 'syl-cnt-bio' },
+        { key: 'Chemistry', pctId: 'syl-pct-chem', barId: 'syl-bar-chem', cntId: 'syl-cnt-chem' },
+        { key: 'Physics', pctId: 'syl-pct-phy', barId: 'syl-bar-phy', cntId: 'syl-cnt-phy' }
+      ];
+      subjects.forEach(s => {
+        const items = NEET_SYLLABUS.filter(ch => ch.subject === s.key);
+        const mastered = items.filter(ch => getChapterStatus(ch.id) === 'Mastered').length;
+        const pct = Math.round((mastered / items.length) * 100);
+        document.getElementById(s.pctId).textContent = `${pct}%`;
+        document.getElementById(s.barId).style.width = `${pct}%`;
+        document.getElementById(s.cntId).textContent = `${mastered}/${items.length} mastered`;
+      });
+
+      const q = document.getElementById('syl-search').value.trim().toLowerCase();
+      const subjFilter = document.getElementById('syl-filter-subj').value;
+      const clsFilter = document.getElementById('syl-filter-class').value;
+      const statusFilter = document.getElementById('syl-filter-status').value;
+
+      const filtered = NEET_SYLLABUS.filter(ch => {
+        if (subjFilter !== 'All' && ch.subject !== subjFilter) return false;
+        if (clsFilter !== 'All' && ch.cls !== clsFilter) return false;
+        if (statusFilter !== 'All' && getChapterStatus(ch.id) !== statusFilter) return false;
+        if (q && !ch.name.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('syllabus-count-banner').textContent = `Showing ${filtered.length} of ${NEET_SYLLABUS.length} chapters & units`;
+
+      const listEl = document.getElementById('syllabus-list');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center text-sm text-slate-500 border border-slate-200 dark:border-slate-800">No matching chapters found.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(ch => {
+        const rec = state.syllabus[ch.id] || { ncert: false, pyq: false, rev: false };
+        const status = getChapterStatus(ch.id);
+        const statusCls = status === 'Mastered'
+          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+          : status === 'In Progress'
+            ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300'
+            : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400';
+
+        return `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-2.5 shadow-xs">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${getSubjectBadgeClass(ch.subject)}">${ch.subject}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${ch.cls}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold ${statusCls}">${status}</span>
+                </div>
+                <h4 class="text-sm font-bold leading-snug">${escapeHtml(ch.name)}</h4>
+              </div>
+              <button type="button" data-action="plan-chapter" data-id="${ch.id}" class="shrink-0 h-9 px-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 text-xs font-semibold hover:bg-indigo-100 transition">+ Today</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              ${['ncert', 'pyq', 'rev'].map(k => {
+                const label = k === 'ncert' ? 'NCERT' : k === 'pyq' ? 'PYQs' : 'Revised';
+                const checked = Boolean(rec[k]);
+                return `
+                  <button type="button" data-action="toggle-syl" data-id="${ch.id}" data-field="${k}" class="h-9 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition ${checked ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'}">
+                    <i data-lucide="${checked ? 'check-circle-2' : 'circle'}" class="w-3.5 h-3.5"></i>
+                    <span>${label}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    // ---------- FOCUS TIMER ----------
+    function playChime() {
+      if (timerMuted) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.14);
+          gain.gain.setValueAtTime(0.15, now + i * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.5);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.14);
+          osc.stop(now + i * 0.14 + 0.5);
+        });
+      } catch {}
+    }
+
+    function updateTimerUI() {
+      const m = Math.floor(timerRemainingSecs / 60);
+      const s = timerRemainingSecs % 60;
+      document.getElementById('timer-display').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+
+      const circ = 552.92;
+      const ratio = timerTotalSecs > 0 ? timerRemainingSecs / timerTotalSecs : 0;
+      document.getElementById('timer-ring').style.strokeDashoffset = circ * (1 - ratio);
+
+      const subj = document.getElementById('focus-subject').value;
+      const badge = document.getElementById('timer-subject-badge');
+      badge.textContent = subj;
+      badge.className = `mt-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${getSubjectBadgeClass(subj)}`;
+
+      document.getElementById('timer-toggle-text').textContent = timerRunning ? 'Pause' : 'Start Focus';
+      document.getElementById('timer-toggle-icon').setAttribute('data-lucide', timerRunning ? 'pause' : 'play');
+      document.getElementById('timer-mute-icon').setAttribute('data-lucide', timerMuted ? 'volume-x' : 'volume-2');
+      lucide.createIcons();
+    }
+
+    function setTimerMinutes(mins) {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      timerTotalSecs = Math.max(1, mins) * 60;
+      timerRemainingSecs = timerTotalSecs;
+      document.getElementById('focus-custom-mins').value = mins;
+      document.querySelectorAll('.timer-preset-btn').forEach(btn => {
+        const active = Number(btn.dataset.mins) === mins;
+        btn.className = active
+          ? 'timer-preset-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition'
+          : 'timer-preset-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition';
+      });
+      updateTimerUI();
+    }
+
+    function logFocusMinutes(subj, mins) {
+      const today = getTodayISO();
+      if (!state.focusLogs[today]) state.focusLogs[today] = { Biology: 0, Chemistry: 0, Physics: 0 };
+      state.focusLogs[today][subj] = (state.focusLogs[today][subj] || 0) + mins;
+      saveState();
+      renderFocusLogs();
+    }
+
+    function renderFocusLogs() {
+      const today = getTodayISO();
+      const rec = state.focusLogs[today] || { Biology: 0, Chemistry: 0, Physics: 0 };
+      document.getElementById('focus-bio-mins').textContent = `${rec.Biology || 0}m`;
+      document.getElementById('focus-chem-mins').textContent = `${rec.Chemistry || 0}m`;
+      document.getElementById('focus-phy-mins').textContent = `${rec.Physics || 0}m`;
+    }
+
+    // ---------- MOCKS VIEW ----------
+    function renderMocks() {
+      const sorted = [...state.mocks].sort((a, b) => a.date.localeCompare(b.date));
+      const count = sorted.length;
+      document.getElementById('mock-kpi-count').textContent = String(count);
+
+      if (count > 0) {
+        const latest = sorted[count - 1].total;
+        const best = Math.max(...sorted.map(m => m.total));
+        const avg = Math.round(sorted.reduce((acc, m) => acc + m.total, 0) / count);
+        document.getElementById('mock-kpi-latest').textContent = `${latest}/720`;
+        document.getElementById('mock-kpi-best').textContent = `${best}/720`;
+        document.getElementById('mock-kpi-avg').textContent = `${avg}/720`;
+      } else {
+        document.getElementById('mock-kpi-latest').textContent = '--';
+        document.getElementById('mock-kpi-best').textContent = '--';
+        document.getElementById('mock-kpi-avg').textContent = '--';
+      }
+
+      renderMockChart();
+
+      const listEl = document.getElementById('mock-list');
+      if (count === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-8 border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-2">
+            <p class="text-sm font-semibold">No mock tests logged yet</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Tap <strong>+ Log Mock</strong> to record your 720-mark test scores and track your trend.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = [...sorted].reverse().map(m => `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-bold truncate">${escapeHtml(m.name)}</span>
+              <span class="text-[11px] text-slate-400">${escapeHtml(m.date)}</span>
+            </div>
+            <div class="flex items-center gap-2 mt-1 text-xs">
+              <span class="text-emerald-600 dark:text-emerald-400 font-semibold">B: ${m.bio}</span>
+              <span class="text-amber-600 dark:text-amber-400 font-semibold">C: ${m.chem}</span>
+              <span class="text-sky-600 dark:text-sky-400 font-semibold">P: ${m.phy}</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <div class="text-right">
+              <div class="text-base font-extrabold text-indigo-600 dark:text-indigo-400">${m.total}</div>
+              <div class="text-[10px] text-slate-400">/ 720</div>
+            </div>
+            <button type="button" data-action="delete-mock" data-id="${escapeHtml(m.id)}" aria-label="Delete mock" class="w-9 h-9 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center justify-center transition">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function renderMockChart() {
+      const canvas = document.getElementById('mock-chart');
+      if (!canvas || typeof Chart === 'undefined') return;
+      if (mockChartInstance) {
+        mockChartInstance.destroy();
+        mockChartInstance = null;
+      }
+
+      const sorted = [...state.mocks].sort((a, b) => a.date.localeCompare(b.date));
+      const labels = sorted.length ? sorted.map(m => m.name) : ['No Tests'];
+      const scores = sorted.length ? sorted.map(m => m.total) : [0];
+      const isDark = state.theme === 'dark';
+      const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.2)';
+      const tickColor = isDark ? '#94a3b8' : '#64748b';
+
+      mockChartInstance = new Chart(canvas, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Total Score (/720)',
+            data: scores,
+            borderColor: '#4f46e5',
+            backgroundColor: 'rgba(79, 70, 229, 0.14)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 5,
+            pointBackgroundColor: '#4f46e5'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { min: 0, max: 720, grid: { color: gridColor }, ticks: { color: tickColor } },
+            x: { grid: { display: false }, ticks: { color: tickColor } }
+          }
+        }
+      });
+    }
+
+    // ---------- EVENT BINDINGS ----------
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeAllModals() {
+      document.querySelectorAll('[id^="modal-"]').forEach(m => m.classList.add('hidden'));
+      document.getElementById('reset-confirm-box').classList.add('hidden');
+    }
+
+    function init() {
+      applyTheme();
+      updateCountdown();
+      updateTimerUI();
+      renderToday();
+
+      // Bottom nav
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Header actions
+      document.getElementById('btn-theme').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        saveState();
+        applyTheme();
+      });
+
+      const openSettings = () => {
+        document.getElementById('setting-exam-date').value = state.targetDate || '2027-05-02';
+        document.getElementById('setting-daily-hours').value = state.dailyGoalHours || 6;
+        openModal('modal-settings');
+      };
+      document.getElementById('btn-settings').addEventListener('click', openSettings);
+      document.getElementById('btn-countdown').addEventListener('click', openSettings);
+
+      // Modal close buttons & backdrop click
+      document.querySelectorAll('.modal-close').forEach(btn => {
+        btn.addEventListener('click', closeAllModals);
+      });
+      document.querySelectorAll('[id^="modal-"]').forEach(modal => {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) closeAllModals();
+        });
+      });
+
+      // Today controls
+      document.getElementById('btn-prev-day').addEventListener('click', () => {
+        selectedDate = addDaysISO(selectedDate, -1);
+        renderToday();
+      });
+      document.getElementById('btn-next-day').addEventListener('click', () => {
+        selectedDate = addDaysISO(selectedDate, 1);
+        renderToday();
+      });
+      document.getElementById('btn-jump-today').addEventListener('click', () => {
+        selectedDate = getTodayISO();
+        renderToday();
+      });
+
+      document.querySelectorAll('.today-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          todayFilter = btn.dataset.filter;
+          renderToday();
+        });
+      });
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          addTask(btn.dataset.presetTitle, btn.dataset.presetSubj, btn.dataset.presetType, btn.dataset.presetMins);
+          showToast('Added to ' + (selectedDate === getTodayISO() ? 'Today' : selectedDate));
+        });
+      });
+
+      document.getElementById('btn-open-add-task').addEventListener('click', () => {
+        document.getElementById('task-title').value = '';
+        openModal('modal-add-task');
+      });
+
+      document.getElementById('form-add-task').addEventListener('submit', (e) => {
+        e.preventDefault();
+        addTask(
+          document.getElementById('task-title').value,
+          document.getElementById('task-subject').value,
+          document.getElementById('task-type').value,
+          document.getElementById('task-mins').value
+        );
+        closeAllModals();
+        showToast('Task added!');
+      });
+
+      document.getElementById('today-task-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+        if (action === 'toggle-task') {
+          const t = state.tasks.find(x => x.id === id);
+          if (t) {
+            t.done = !t.done;
+            saveState();
+            renderToday();
+          }
+        } else if (action === 'delete-task') {
+          state.tasks = state.tasks.filter(x => x.id !== id);
+          saveState();
+          renderToday();
+          showToast('Task removed');
+        } else if (action === 'focus-task') {
+          document.getElementById('focus-subject').value = btn.dataset.subj;
+          updateTimerUI();
+          switchTab('focus');
+        }
+      });
+
+      // Syllabus controls
+      document.querySelectorAll('.subj-card-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('syl-filter-subj').value = btn.dataset.subjCard;
+          renderSyllabus();
+        });
+      });
+      ['syl-search', 'syl-filter-subj', 'syl-filter-class', 'syl-filter-status'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderSyllabus);
+        document.getElementById(id).addEventListener('change', renderSyllabus);
+      });
+
+      document.getElementById('syllabus-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+        if (action === 'toggle-syl') {
+          const field = btn.dataset.field;
+          if (!state.syllabus[id]) state.syllabus[id] = { ncert: false, pyq: false, rev: false };
+          state.syllabus[id][field] = !state.syllabus[id][field];
+          saveState();
+          renderSyllabus();
+        } else if (action === 'plan-chapter') {
+          const ch = NEET_SYLLABUS.find(x => x.id === id);
+          if (ch) {
+            selectedDate = getTodayISO();
+            addTask(ch.name, ch.subject, 'NCERT Read', 45);
+            showToast(`Added "${ch.name}" to Today`);
+          }
+        }
+      });
+
+      // Focus timer controls
+      document.querySelectorAll('.timer-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => setTimerMinutes(Number(btn.dataset.mins)));
+      });
+      document.getElementById('btn-set-custom-mins').addEventListener('click', () => {
+        const val = parseInt(document.getElementById('focus-custom-mins').value, 10);
+        if (!isNaN(val) && val >= 1 && val <= 300) setTimerMinutes(val);
+        else showToast('Enter 1–300 minutes');
+      });
+      document.getElementById('focus-subject').addEventListener('change', updateTimerUI);
+      document.getElementById('btn-timer-mute').addEventListener('click', () => {
+        timerMuted = !timerMuted;
+        updateTimerUI();
+      });
+      document.getElementById('btn-timer-reset').addEventListener('click', () => {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        timerRemainingSecs = timerTotalSecs;
+        updateTimerUI();
+      });
+      document.getElementById('btn-timer-toggle').addEventListener('click', () => {
+        if (timerRunning) {
+          clearInterval(timerInterval);
+          timerRunning = false;
+          updateTimerUI();
+        } else {
+          timerRunning = true;
+          updateTimerUI();
+          timerInterval = setInterval(() => {
+            if (timerRemainingSecs > 0) {
+              timerRemainingSecs--;
+              updateTimerUI();
+            } else {
+              clearInterval(timerInterval);
+              timerRunning = false;
+              playChime();
+              const minsCompleted = Math.max(1, Math.round(timerTotalSecs / 60));
+              const subj = document.getElementById('focus-subject').value;
+              logFocusMinutes(subj, minsCompleted);
+              timerRemainingSecs = timerTotalSecs;
+              updateTimerUI();
+              showToast(`Logged ${minsCompleted}m of ${subj}!`);
+            }
+          }, 1000);
+        }
+      });
+      document.getElementById('btn-log-manual-focus').addEventListener('click', () => {
+        const subj = document.getElementById('focus-subject').value;
+        logFocusMinutes(subj, 30);
+        showToast(`+30m ${subj} logged`);
+      });
+
+      // Mocks controls
+      document.getElementById('btn-open-add-mock').addEventListener('click', () => {
+        document.getElementById('mock-date').value = getTodayISO();
+        openModal('modal-add-mock');
+      });
+      document.getElementById('form-add-mock').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const bio = Number(document.getElementById('mock-bio').value);
+        const chem = Number(document.getElementById('mock-chem').value);
+        const phy = Number(document.getElementById('mock-phy').value);
+        state.mocks.push({
+          id: 'm-' + Date.now(),
+          name: document.getElementById('mock-name').value.trim(),
+          date: document.getElementById('mock-date').value,
+          bio,
+          chem,
+          phy,
+          total: bio + chem + phy
+        });
+        saveState();
+        closeAllModals();
+        renderMocks();
+        showToast('Mock score saved!');
+      });
+      document.getElementById('mock-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action="delete-mock"]');
+        if (!btn) return;
+        state.mocks = state.mocks.filter(m => m.id !== btn.dataset.id);
+        saveState();
+        renderMocks();
+        showToast('Mock deleted');
+      });
+
+      // Settings controls
+      document.getElementById('btn-save-settings').addEventListener('click', () => {
+        state.targetDate = document.getElementById('setting-exam-date').value || '2027-05-02';
+        state.dailyGoalHours = Math.max(1, Number(document.getElementById('setting-daily-hours').value) || 6);
+        saveState();
+        updateCountdown();
+        if (activeTab === 'today') renderToday();
+        closeAllModals();
+        showToast('Settings updated');
+      });
+
+      document.getElementById('btn-export-data').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `neetpulse-backup-${getTodayISO()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Backup exported');
+      });
+
+      document.getElementById('input-import-data').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            state = { ...structuredClone(DEFAULT_STATE), ...parsed };
+            saveState();
+            applyTheme();
+            updateCountdown();
+            switchTab(activeTab);
+            closeAllModals();
+            showToast('Backup restored!');
+          } catch {
+            showToast('Invalid backup file');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-reset-data').addEventListener('click', () => {
+        document.getElementById('reset-confirm-box').classList.remove('hidden');
+      });
+      document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+        document.getElementById('reset-confirm-box').classList.add('hidden');
+      });
+      document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+        state = structuredClone(DEFAULT_STATE);
+        saveState();
+        applyTheme();
+        updateCountdown();
+        switchTab('today');
+        closeAllModals();
+        showToast('All data reset');
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
